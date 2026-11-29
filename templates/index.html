@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionKTP - Sistem Ekstraksi Data e-KTP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #070b14;
+            --bg-panel: rgba(15, 23, 42, 0.82);
+            --bg-input: rgba(9, 14, 26, 0.9);
+            --border-glass: rgba(148, 163, 184, 0.16);
+            --border-focus: #38bdf8;
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-indigo: #6366f1;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-void);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.18), transparent 36%),
+                radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .tech-nav {
+            background: rgba(11, 17, 30, 0.78);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .logo-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+            animation: floatLogo 3.5s ease-in-out infinite;
+        }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2px); }
+        }
+
+        .db-pill {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #e2e8f0;
+            border-radius: 12px;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .glass-card {
+            background: var(--bg-panel);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glass);
+            border-radius: 18px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.35);
+        }
+
+        .flow-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 576px) {
+            .flow-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .flow-node {
+            background: rgba(9, 14, 26, 0.75);
+            border: 1px solid var(--border-glass);
+            border-radius: 11px;
+            padding: 0.5rem 0.65rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.25s ease;
+        }
+
+        .flow-node.active {
+            color: #fff;
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.14);
+            box-shadow: 0 0 16px rgba(6, 182, 212, 0.2);
+        }
+
+        .flow-node.done {
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-zone {
+            position: relative;
+            border: 1.5px dashed rgba(148, 163, 184, 0.35);
+            border-radius: 14px;
+            background: rgba(9, 14, 26, 0.7);
+            padding: 1.1rem 0.9rem;
+            text-align: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.25s ease;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.08);
+            transform: translateY(-1px);
+        }
+
+        #imgAsli {
+            max-width: 100%;
+            max-height: 165px;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .scan-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 182, 212, 0.08);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .scan-overlay.scanning {
+            display: block;
+        }
+
+        .scan-beam {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #22d3ee, #818cf8, transparent);
+            box-shadow: 0 0 16px #22d3ee, 0 0 28px #6366f1;
+            animation: scanMove 1.6s ease-in-out infinite;
+        }
+
+        @keyframes scanMove {
+            0% { top: 4%; }
+            50% { top: 92%; }
+            100% { top: 4%; }
+        }
+
+        .preview-box {
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            background: rgba(9, 14, 26, 0.75);
+            padding: 0.6rem;
+            text-align: center;
+        }
+
+        .preview-box img {
+            max-height: 150px;
+            max-width: 100%;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .nav-pills-tech .nav-link {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            border-radius: 10px;
+            padding: 0.45rem 0.9rem;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .nav-pills-tech .nav-link:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-pills-tech .nav-link.active {
+            color: #fff;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(6, 182, 212, 0.25));
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        .form-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 0.28rem;
+        }
+
+        .form-control,
+        .form-select {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            border-radius: 11px;
+            font-size: 0.88rem;
+            padding: 0.5rem 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control::placeholder {
+            color: #64748b;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background-color: #090e1a;
+            color: #fff;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+        }
+
+        .form-select option {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .ocr-hit {
+            border-color: rgba(16, 185, 129, 0.65) !important;
+            background-color: rgba(16, 185, 129, 0.08) !important;
+            animation: popField 0.35s ease;
+        }
+
+        @keyframes popField {
+            0% { transform: scale(0.985); }
+            60% { transform: scale(1.01); }
+            100% { transform: scale(1); }
+        }
+
+        .ocr-chip {
+            display: none;
+            margin-left: 0.35rem;
+            font-size: 0.66rem;
+            font-weight: 700;
+            padding: 0.06rem 0.4rem;
+            border-radius: 6px;
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .ocr-chip.show {
+            display: inline-block;
+        }
+
+        .btn-scan-main {
+            background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+            border: none;
+            color: #fff;
+            font-weight: 700;
+            border-radius: 12px;
+            padding: 0.68rem 1rem;
+            box-shadow: 0 8px 22px rgba(79, 70, 229, 0.35);
+            transition: all 0.22s ease;
+        }
+
+        .btn-scan-main:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            color: #fff;
+            box-shadow: 0 10px 26px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-db-save {
+            background: linear-gradient(135deg, #059669, #10b981);
+            border: none;
+            color: #fff;
+            font-weight: 700;
+            border-radius: 12px;
+            padding: 0.62rem 1.35rem;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+            transition: all 0.22s ease;
+        }
+
+        .btn-db-save:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            color: #fff;
+        }
+
+        .btn-ghost {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-glass);
+            color: #e2e8f0;
+            font-weight: 600;
+            border-radius: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-ghost:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #fff;
+            background: rgba(30, 41, 59, 0.9);
+        }
+
+        .offcanvas {
+            background-color: #0b1120;
+            color: var(--text-primary);
+            border-left: 1px solid var(--border-glass);
+        }
+
+        .record-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 0.85rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .record-box:hover {
+            border-color: rgba(56, 189, 248, 0.4);
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="tech-nav py-3 mb-3 sticky-top">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="logo-badge">
+                    <i class="bi bi-cpu-fill"></i>
+                </div>
+                <div>
+                    <h1 class="h6 fw-extrabold mb-0 tracking-tight">VisionKTP <span class="text-info fw-semibold small">OCR &amp; DB</span></h1>
+                    <p class="text-muted small mb-0">Ekstraksi otomatis citra e-KTP ke basis data kependudukan.</p>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <div class="db-pill">
+                    <i class="bi bi-database-check text-info me-1"></i>
+                    DB: <strong id="dbTotalBadge">{{ total_data }}</strong>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm px-3 py-2" data-bs-toggle="offcanvas" data-bs-target="#drawerDatabase">
+                    <i class="bi bi-collection me-1 text-info"></i> Data Tersimpan
+                </button>
+                <a href="/ekspor-excel" class="btn btn-ghost btn-sm px-3 py-2" title="Ekspor Rekap Excel">
+                    <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container pb-4">
+
+        <div class="glass-card p-2.5 mb-3">
+            <div class="flow-strip">
+                <div class="flow-node" id="step-1"><i class="bi bi-upload"></i> 1. Unggah</div>
+                <div class="flow-node" id="step-2"><i class="bi bi-sliders"></i> 2. Preprocess</div>
+                <div class="flow-node" id="step-3"><i class="bi bi-eye"></i> 3. Baca OCR</div>
+                <div class="flow-node" id="step-4"><i class="bi bi-database-add"></i> 4. Simpan DB</div>
+            </div>
+        </div>
+
+        <div id="pesanAlert"></div>
+
+        <div class="row g-3 align-items-start">
+            <div class="col-lg-4">
+                <div class="glass-card p-3.5">
+                    <div class="d-flex align-items-center justify-content-between mb-2.5">
+                        <span class="small fw-bold text-uppercase text-info" style="letter-spacing: 0.06em;">Citra KTP</span>
+                        <span class="badge bg-dark text-info border border-info-subtle" id="statusWaktu">Siap</span>
+                    </div>
+
+                    <div id="dropBox" class="upload-zone mb-3" onclick="document.getElementById('fileKtp').click()">
+                        <div id="scanOverlay" class="scan-overlay">
+                            <div class="scan-beam"></div>
+                        </div>
+                        <input type="file" id="fileKtp" accept="image/*" class="d-none">
+
+                        <div id="placeholderUpload">
+                            <i class="bi bi-card-image fs-2 text-info d-block mb-1.5"></i>
+                            <div class="fw-semibold small">Klik atau seret foto e-KTP</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">JPG, JPEG, PNG</div>
+                        </div>
+
+                        <div id="wrapCitraAsli" class="d-none">
+                            <img id="imgAsli" src="" alt="Citra Asli">
+                            <div class="text-info fw-semibold mt-1.5" style="font-size: 0.73rem;">Citra Asli • Ganti gambar</div>
+                        </div>
+                    </div>
+
+                    <div id="wrapCitraProses" class="preview-box mb-3 d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted fw-semibold" style="font-size: 0.72rem;">Hasil Preprocessing</span>
+                            <span class="badge bg-success-subtle text-success" style="font-size: 0.66rem;">Siap OCR</span>
+                        </div>
+                        <img id="imgProses" src="" alt="Hasil Preprocessing">
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between rounded-3 px-3 py-2 mb-3" style="background: rgba(9, 14, 26, 0.75); border: 1px solid var(--border-glass);">
+                        <span class="small fw-medium">Auto-Enhancement</span>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" id="toggleEnhance" checked>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnEkstrak" class="btn btn-scan-main w-100">
+                        <i class="bi bi-lightning-charge-fill me-1"></i> Proses OCR
+                    </button>
+
+                    <div class="mt-2.5">
+                        <a class="small text-decoration-none text-muted d-inline-flex align-items-center gap-1" data-bs-toggle="collapse" href="#panelTeksMentah" role="button">
+                            <i class="bi bi-code-square"></i> Teks mentah OCR
+                        </a>
+                        <div class="collapse mt-2" id="panelTeksMentah">
+                            <pre id="teksMentah" class="rounded-3 p-2 mb-0 text-info" style="background: rgba(9, 14, 26, 0.9); border: 1px solid var(--border-glass); font-size: 0.7rem; max-height: 110px; overflow-y: auto; white-space: pre-wrap;">Belum ada hasil OCR.</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="glass-card p-3.5">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom" style="border-color: var(--border-glass) !important;">
+                        <ul class="nav nav-pills nav-pills-tech gap-1" id="formTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabUtama" type="button" role="tab">
+                                    <i class="bi bi-person-lines-fill me-1"></i> Identitas &amp; Alamat
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDetail" type="button" role="tab">
+                                    <i class="bi bi-sliders2 me-1"></i> Data Tambahan
+                                </button>
+                            </li>
+                        </ul>
+
+                        <button type="button" id="btnReset" class="btn btn-ghost btn-sm px-2.5 py-1.5">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                        </button>
+                    </div>
+
+                    <form id="formPenduduk">
+                        <input type="hidden" id="file_citra" name="file_citra">
+
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="tabUtama" role="tabpanel">
+                                <div class="row g-2.5">
+                                    <div class="col-md-6">
+                                        <label class="form-label">NIK <span class="text-danger">*</span><span class="ocr-chip" id="tag-nik">OCR</span></label>
+                                        <input type="text" class="form-control fw-bold" id="nik" name="nik" maxlength="16" placeholder="16 digit NIK" required>
+                                        <div class="form-text" id="nikInfo" style="font-size: 0.7rem;">0 / 16 digit</div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Nama Lengkap <span class="text-danger">*</span><span class="ocr-chip" id="tag-nama">OCR</span></label>
+                                        <input type="text" class="form-control" id="nama" name="nama" placeholder="Nama sesuai KTP" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tempat Lahir<span class="ocr-chip" id="tag-tempat_lahir">OCR</span></label>
+                                        <input type="text" class="form-control" id="tempat_lahir" name="tempat_lahir" placeholder="Kota / Kabupaten">
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tanggal Lahir<span class="ocr-chip" id="tag-tgl_lahir">OCR</span></label>
+                                        <input type="text" class="form-control" id="tgl_lahir" name="tgl_lahir" placeholder="DD-MM-YYYY">
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label">Alamat<span class="ocr-chip" id="tag-alamat">OCR</span></label>
+                                        <input type="text" class="form-control" id="alamat" name="alamat" placeholder="Jalan / Dusun / Lorong">
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">RT / RW<span class="ocr-chip" id="tag-rt_rw">OCR</span></label>
+                                        <input type="text" class="form-control" id="rt_rw" name="rt_rw" placeholder="001/002">
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">Kelurahan / Desa<span class="ocr-chip" id="tag-kel_desa">OCR</span></label>
+                                        <input type="text" class="form-control" id="kel_desa" name="kel_desa" placeholder="Kelurahan / Desa">
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">Kecamatan<span class="ocr-chip" id="tag-kecamatan">OCR</span></label>
+                                        <input type="text" class="form-control" id="kecamatan" name="kecamatan" placeholder="Kecamatan">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="tabDetail" role="tabpanel">
+                                <div class="row g-2.5">
+                                    <div class="col-md-8">
+                                        <label class="form-label">Jenis Kelamin<span class="ocr-chip" id="tag-jenis_kelamin">OCR</span></label>
+                                        <select class="form-select" id="jenis_kelamin" name="jenis_kelamin">
+                                            <option value="">-- Pilih --</option>
+                                            <option value="LAKI-LAKI">LAKI-LAKI</option>
+                                            <option value="PEREMPUAN">PEREMPUAN</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">Gol. Darah<span class="ocr-chip" id="tag-gol_darah">OCR</span></label>
+                                        <select class="form-select" id="gol_darah" name="gol_darah">
+                                            <option value="-">-</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="AB">AB</option>
+                                            <option value="O">O</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Agama<span class="ocr-chip" id="tag-agama">OCR</span></label>
+                                        <select class="form-select" id="agama" name="agama">
+                                            <option value="">-- Pilih --</option>
+                                            <option value="ISLAM">ISLAM</option>
+                                            <option value="KRISTEN">KRISTEN</option>
+                                            <option value="KATOLIK">KATOLIK</option>
+                                            <option value="HINDU">HINDU</option>
+                                            <option value="BUDHA">BUDHA</option>
+                                            <option value="KONGHUCU">KONGHUCU</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Status Perkawinan<span class="ocr-chip" id="tag-status_perkawinan">OCR</span></label>
+                                        <select class="form-select" id="status_perkawinan" name="status_perkawinan">
+                                            <option value="">-- Pilih --</option>
+                                            <option value="BELUM KAWIN">BELUM KAWIN</option>
+                                            <option value="KAWIN">KAWIN</option>
+                                            <option value="CERAI HIDUP">CERAI HIDUP</option>
+                                            <option value="CERAI MATI">CERAI MATI</option>
+                                            <option value="CERAI">CERAI</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-8">
+                                        <label class="form-label">Pekerjaan<span class="ocr-chip" id="tag-pekerjaan">OCR</span></label>
+                                        <input type="text" class="form-control" id="pekerjaan" name="pekerjaan" placeholder="Pekerjaan">
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">Kewarganegaraan<span class="ocr-chip" id="tag-kewarganegaraan">OCR</span></label>
+                                        <select class="form-select" id="kewarganegaraan" name="kewarganegaraan">
+                                            <option value="WNI" selected>WNI</option>
+                                            <option value="WNA">WNA</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top" style="border-color: var(--border-glass) !important;">
+                            <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> Tersimpan ke tabel <code>data_ktp</code></span>
+                            <button type="submit" class="btn btn-db-save">
+                                <i class="bi bi-database-check me-1"></i> Simpan ke Database
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="drawerDatabase" style="width: min(540px, 100vw);">
+        <div class="offcanvas-header border-bottom" style="border-color: var(--border-glass) !important;">
+            <div>
+                <h6 class="offcanvas-title fw-bold mb-0">Data Tersimpan di Database</h6>
+                <small class="text-muted">Tabel <code>data_ktp</code> • <span id="drawerCount">{{ total_data }}</span> record</small>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <input type="text" id="cariDataDb" class="form-control form-control-sm mb-3" placeholder="Cari NIK, nama, atau kecamatan...">
+
+            {% if riwayat %}
+                <div class="d-flex flex-column gap-2" id="daftarDataDb">
+                    {% for item in riwayat %}
+                    <div class="record-box item-db" id="row-db-{{ item.id }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-bold">{{ item.nama or '-' }}</div>
+                                <div class="small font-monospace text-info">{{ item.nik or '-' }}</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusRecord('{{ item.id }}')" title="Hapus data">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            {{ item.tempat_lahir or '-' }}{% if item.tgl_lahir %}, {{ item.tgl_lahir }}{% endif %} • {{ item.jenis_kelamin or '-' }}
+                        </div>
+                        <div class="small text-muted">
+                            {{ item.alamat or '-' }}{% if item.rt_rw %} RT/RW {{ item.rt_rw }}{% endif %}{% if item.kecamatan %}, Kec. {{ item.kecamatan }}{% endif %}
+                        </div>
+                        {% if item.waktu_input %}
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;"><i class="bi bi-clock me-1"></i>{{ item.waktu_input }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-database-x fs-2 d-block mb-2"></i>
+                    <div class="small">Belum ada data pada tabel <code>data_ktp</code>.</div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const fileKtp = document.getElementById('fileKtp');
+        const dropBox = document.getElementById('dropBox');
+        const imgAsli = document.getElementById('imgAsli');
+        const wrapCitraAsli = document.getElementById('wrapCitraAsli');
+        const placeholderUpload = document.getElementById('placeholderUpload');
+        const scanOverlay = document.getElementById('scanOverlay');
+        const pesanAlert = document.getElementById('pesanAlert');
+
+        let berkasDipilih = null;
+
+        function setStep(tahapAktif, selesaiSampai = 0) {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`step-${i}`);
+                el.classList.remove('active', 'done');
+                if (i <= selesaiSampai) {
+                    el.classList.add('done');
+                } else if (i === tahapAktif) {
+                    el.classList.add('active');
+                }
+            }
+        }
+        setStep(1, 0);
+
+        function alertPesan(teks, tipe = 'info') {
+            pesanAlert.innerHTML = `
+                <div class="alert alert-${tipe} alert-dismissible fade show py-2 px-3 small rounded-3 border-0 mb-3" role="alert">
+                    ${teks}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+
+        function pilihBerkas(file) {
+            if (!file) return;
+            berkasDipilih = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imgAsli.src = e.target.result;
+                placeholderUpload.classList.add('d-none');
+                wrapCitraAsli.classList.remove('d-none');
+                setStep(2, 1);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        fileKtp.addEventListener('change', (e) => pilihBerkas(e.target.files[0]));
+        dropBox.addEventListener('dragover', (e) => { e.preventDefault(); dropBox.classList.add('dragover'); });
+        dropBox.addEventListener('dragleave', () => dropBox.classList.remove('dragover'));
+        dropBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropBox.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileKtp.files = e.dataTransfer.files;
+                pilihBerkas(e.dataTransfer.files[0]);
+            }
+        });
+
+        const nikInput = document.getElementById('nik');
+        const nikInfo = document.getElementById('nikInfo');
+        nikInput.addEventListener('input', () => {
+            const panjang = nikInput.value.replace(/\D/g, '').length;
+            nikInfo.textContent = `${panjang} / 16 digit`;
+            nikInfo.className = panjang === 16 ? 'form-text text-success fw-semibold' : 'form-text text-muted';
+        });
+
+        function terapkanHasilField(id, nilai) {
+            const el = document.getElementById(id);
+            const chip = document.getElementById(`tag-${id}`);
+            if (!el) return;
+            el.value = nilai || '';
+            const terisi = Boolean(nilai && nilai !== '-');
+            el.classList.toggle('ocr-hit', terisi);
+            if (chip) chip.classList.toggle('show', terisi);
+        }
+
+        document.getElementById('btnEkstrak').addEventListener('click', async () => {
+            if (!berkasDipilih) {
+                alertPesan('Silakan unggah foto e-KTP terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append('ktp_image', berkasDipilih);
+            fd.append('auto_enhance', document.getElementById('toggleEnhance').checked);
+
+            setStep(3, 1);
+            scanOverlay.classList.add('scanning');
+            document.getElementById('statusWaktu').textContent = 'Scanning...';
+            const mulai = performance.now();
+
+            try {
+                const res = await fetch('/proses-ocr', { method: 'POST', body: fd });
+                const dataRes = await res.json();
+                const detik = ((performance.now() - mulai) / 1000).toFixed(1);
+
+                if (!res.ok || dataRes.status !== 'success') {
+                    throw new Error(dataRes.message || 'Gagal mengekstrak data KTP.');
+                }
+
+                const d = dataRes.data || {};
+                terapkanHasilField('nik', d.nik);
+                nikInput.dispatchEvent(new Event('input'));
+                terapkanHasilField('nama', d.nama || d.nama_lengkap);
+                terapkanHasilField('tempat_lahir', d.tempat_lahir);
+                terapkanHasilField('tgl_lahir', d.tgl_lahir || d.tanggal_lahir);
+                terapkanHasilField('jenis_kelamin', d.jenis_kelamin);
+                terapkanHasilField('gol_darah', d.gol_darah || d.golongan_darah || '-');
+                terapkanHasilField('alamat', d.alamat);
+                terapkanHasilField('rt_rw', d.rt_rw);
+                terapkanHasilField('kel_desa', d.kel_desa);
+                terapkanHasilField('kecamatan', d.kecamatan);
+                terapkanHasilField('agama', d.agama);
+                terapkanHasilField('status_perkawinan', d.status_perkawinan);
+                terapkanHasilField('pekerjaan', d.pekerjaan);
+                terapkanHasilField('kewarganegaraan', d.kewarganegaraan || 'WNI');
+                document.getElementById('file_citra').value = dataRes.citra_hasil || '';
+
+                if (dataRes.citra_hasil) {
+                    document.getElementById('imgProses').src = dataRes.citra_hasil + '?t=' + Date.now();
+                    document.getElementById('wrapCitraProses').classList.remove('d-none');
+                }
+
+                document.getElementById('teksMentah').textContent = (dataRes.baris_ocr || []).join('\n') || 'Tidak ada teks terbaca.';
+                document.getElementById('statusWaktu').textContent = `${detik} dtk`;
+                setStep(4, 3);
+                alertPesan('OCR selesai. Periksa data lalu klik <strong>Simpan ke Database</strong>.', 'success');
+            } catch (err) {
+                setStep(2, 1);
+                document.getElementById('statusWaktu').textContent = 'Error';
+                alertPesan(err.message, 'danger');
+            } finally {
+                scanOverlay.classList.remove('scanning');
+            }
+        });
+
+        document.getElementById('formPenduduk').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = Object.fromEntries(new FormData(e.target).entries());
+
+            try {
+                const res = await fetch('/simpan-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const dataRes = await res.json();
+
+                if (!res.ok || dataRes.status !== 'success') {
+                    throw new Error(dataRes.message || 'Gagal menyimpan ke database.');
+                }
+
+                setStep(4, 4);
+                alertPesan('Data berhasil disimpan ke database (<code>data_ktp</code>).', 'success');
+                setTimeout(() => window.location.reload(), 800);
+            } catch (err) {
+                alertPesan(err.message, 'danger');
+            }
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            document.getElementById('formPenduduk').reset();
+            document.querySelectorAll('.ocr-hit').forEach(el => el.classList.remove('ocr-hit'));
+            document.querySelectorAll('.ocr-chip').forEach(chip => chip.classList.remove('show'));
+            nikInfo.textContent = '0 / 16 digit';
+            setStep(1, 0);
+        });
+
+        const cariDataDb = document.getElementById('cariDataDb');
+        if (cariDataDb) {
+            cariDataDb.addEventListener('keyup', function () {
+                const q = this.value.toLowerCase();
+                document.querySelectorAll('#daftarDataDb .item-db').forEach(item => {
+                    item.style.display = item.textContent.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+        }
+
+        async function hapusRecord(id) {
+            if (!confirm('Hapus data ini dari database?')) return;
+            try {
+                const res = await fetch(`/hapus-data/${id}`, { method: 'DELETE' });
+                const dataRes = await res.json();
+                if (!res.ok || dataRes.status !== 'success') {
+                    throw new Error(dataRes.message || 'Gagal menghapus data.');
+                }
+                const el = document.getElementById(`row-db-${id}`);
+                if (el) el.remove();
+                if (typeof dataRes.total_data !== 'undefined') {
+                    document.getElementById('dbTotalBadge').textContent = dataRes.total_data;
+                    document.getElementById('drawerCount').textContent = dataRes.total_data;
+                }
+                alertPesan('Data berhasil dihapus dari database.', 'info');
+            } catch (err) {
+                alertPesan(err.message, 'danger');
+            }
+        }
+    </script>
+</body>
+</html>
